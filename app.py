@@ -272,6 +272,7 @@ def compute_model_diagnostics(_bikes: pd.DataFrame, _rf_model) -> dict:
         .copy()
     )
     top_errors["datetime"] = top_errors["datetime"].dt.strftime("%Y-%m-%d %H:%M")
+    top_errors["temp_c"] = top_errors["temp_c"].round(1)
 
     return {
         "train_n": len(train),
@@ -322,7 +323,7 @@ def apply_theme_css(theme: dict) -> None:
             color: {theme['text']};
         }}
         .block-container {{
-            padding-top: 3.1rem;
+            padding-top: 3.7rem;
             padding-bottom: 2.2rem;
             padding-left: 2rem;
             padding-right: 2rem;
@@ -372,29 +373,56 @@ def apply_theme_css(theme: dict) -> None:
             margin: 0;
         }}
 
-        /* Radio buttons & checkboxes: exact Streamlit 1.68 React-Aria & Emotion selectors */
+        /* Radio buttons & checkboxes: version-proof selectors so selected dot/check is ALWAYS visible */
         [data-testid="stRadioOption"] {{
             border-radius: 10px !important;
             padding: 0.3rem 0.55rem !important;
+            cursor: pointer !important;
+        }}
+        [data-testid="stRadio"] label {{
+            cursor: pointer !important;
+        }}
+        /* Clear visible unselected ring in both Day & Night modes (never override the inner dot!) */
+        [data-testid="stRadioOption"] > div > div:first-child {{
+            border: 2px solid {theme['muted']} !important;
             background-color: transparent !important;
         }}
-        [data-testid="stSidebar"] .react-aria-RadioField[data-selected] [data-testid="stRadioOption"] {{
-            background-color: {theme['accent_soft']} !important;
-        }}
-        [data-testid="stSidebar"] .react-aria-RadioField[data-selected] [data-testid="stRadioOption"] p {{
-            color: {theme['accent_dark']} !important;
-            font-weight: 600 !important;
-        }}
-        [data-testid="stRadioOption"] > div > div:first-child {{
-            background-color: {theme['filter_input_bg']} !important;
-            border: 2px solid {theme['border']} !important;
-        }}
-        .react-aria-RadioField[data-selected] [data-testid="stRadioOption"] > div > div:first-child {{
+        /* Selected ring & inner dot across React-Aria / BaseWeb / native DOM variants */
+        [data-selected="true"] [data-testid="stRadioOption"] > div > div:first-child,
+        [data-selected] [data-testid="stRadioOption"] > div > div:first-child,
+        [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child,
+        [data-testid="stRadioOption"][aria-checked="true"] > div > div:first-child,
+        [data-testid="stRadioOption"]:has(input:checked) > div > div:first-child,
+        [data-testid="stRadio"] label:has(input:checked) > div:first-child {{
             background-color: {theme['accent']} !important;
             border-color: {theme['accent']} !important;
         }}
-        .react-aria-RadioField[data-selected] [data-testid="stRadioOption"] > div > div:first-child > div {{
+        [data-selected="true"] [data-testid="stRadioOption"] > div > div:first-child > div,
+        [data-selected] [data-testid="stRadioOption"] > div > div:first-child > div,
+        [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child > div,
+        [data-testid="stRadioOption"][aria-checked="true"] > div > div:first-child > div,
+        [data-testid="stRadioOption"]:has(input:checked) > div > div:first-child > div {{
             background-color: #ffffff !important;
+            opacity: 1 !important;
+            transform: scale(1) !important;
+        }}
+        /* Sidebar active radio pill highlight */
+        [data-testid="stSidebar"] [data-selected="true"] [data-testid="stRadioOption"],
+        [data-testid="stSidebar"] [data-selected] [data-testid="stRadioOption"],
+        [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked),
+        [data-testid="stSidebar"] [data-testid="stRadioOption"][aria-checked="true"] {{
+            background-color: {theme['accent_soft']} !important;
+        }}
+        [data-testid="stSidebar"] [data-selected="true"] [data-testid="stRadioOption"] p,
+        [data-testid="stSidebar"] [data-selected] [data-testid="stRadioOption"] p,
+        [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) p,
+        [data-testid="stSidebar"] [data-testid="stRadioOption"][aria-checked="true"] p {{
+            color: {theme['accent_dark']} !important;
+            font-weight: 600 !important;
+        }}
+        /* Fallback native radio appearance (Streamlit variants using standard <input type="radio">) */
+        [data-testid="stRadio"] input[type="radio"] {{
+            accent-color: {theme['accent']} !important;
         }}
         [data-testid="stCheckbox"] label:has(input:checked) span[role="checkbox"],
         [data-testid="stCheckbox"] label:has(input:checked) > span:first-child {{
@@ -561,6 +589,8 @@ def apply_theme_css(theme: dict) -> None:
             border-radius: 16px !important;
             box-shadow: {theme['shadow']};
             padding: 0.35rem 0.45rem;
+            overflow: hidden;
+            min-width: 0;
         }}
         .card-head {{
             display: flex;
@@ -708,25 +738,33 @@ def apply_theme_css(theme: dict) -> None:
             font-weight: 600;
             margin: 0.35rem 0;
         }}
+        .table-scroll {{
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }}
         .themed-table {{
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.84rem;
-            margin: 0.45rem 0 0.85rem 0;
+            font-size: 0.83rem;
+            margin: 0.45rem 0 0.65rem 0;
         }}
         .themed-table th {{
             text-align: left;
-            padding: 0.55rem 0.65rem;
+            padding: 0.52rem 0.6rem;
             background-color: {theme['card_alt']};
             color: {theme['muted']};
             border-bottom: 2px solid {theme['border']};
             font-weight: 600;
+            white-space: nowrap;
         }}
         .themed-table td {{
-            padding: 0.5rem 0.65rem;
+            padding: 0.48rem 0.6rem;
             color: {theme['text']};
             border-bottom: 1px solid {theme['border']};
             line-height: 1.35;
+            white-space: nowrap;
         }}
         .themed-table tr.highlight td {{
             background-color: {theme['accent_soft']};
@@ -824,7 +862,7 @@ def render_html_table(df: pd.DataFrame, highlight_col: str = "", highlight_val: 
         cls = ' class="highlight"' if is_hl else ""
         cells = "".join(f"<td>{row[col]}</td>" for col in df.columns)
         body_rows.append(f"<tr{cls}>{cells}</tr>")
-    return f'<table class="themed-table"><thead><tr>{headers}</tr></thead><tbody>{"".join(body_rows)}</tbody></table>'
+    return f'<div class="table-scroll"><table class="themed-table"><thead><tr>{headers}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
 
 
 # =========================================================
@@ -1720,20 +1758,6 @@ else:
                 f"experimental HistGradientBoosting (+ cyclical hr): MAE {hgb_m['MAE']:.2f}, RMSE {hgb_m['RMSE']:.2f}, R² {hgb_m['R2']:.2f} ({hgb_m['vs Baseline']} vs baseline)."
             )
 
-            st.markdown("#### Interactive Error Explorer (Test Period)")
-            err_view_mode = st.radio(
-                "Inspect errors by",
-                ["By Weather", "By Day Type", "Top 10 Worst Hours"],
-                horizontal=True,
-                label_visibility="collapsed",
-            )
-            if err_view_mode == "By Weather":
-                st.markdown(render_html_table(diag["err_by_weather"]), unsafe_allow_html=True)
-            elif err_view_mode == "By Day Type":
-                st.markdown(render_html_table(diag["err_by_day_type"]), unsafe_allow_html=True)
-            else:
-                st.markdown(render_html_table(diag["top_errors"]), unsafe_allow_html=True)
-
     with m_right:
         with st.container(border=True):
             st.markdown(
@@ -1761,26 +1785,53 @@ else:
             fig_imp.update_traces(marker_cornerradius=5)
             st.plotly_chart(style_figure(fig_imp, theme, height=320, show_legend=False, left_margin=92, top_margin=16), width="stretch", theme=None)
 
-        with st.container(border=True):
-            st.markdown(
-                flat_html(
-                    """
-                    <div class="card-head">
-                        <p class="card-title">Test Week Validation (Oct 1–7, 2012)</p>
-                        <span class="card-tag">Actual vs Predicted</span>
-                    </div>
-                    """
-                ),
-                unsafe_allow_html=True,
-            )
-            w_df = diag["week_df"]
-            fig_week = go.Figure()
-            fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Actual"], name="Actual", line=dict(color=theme["text"], width=2)))
-            fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Random Forest"], name="Random Forest", line=dict(color=theme["palette"][0], width=2.2, dash="dash")))
-            fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Baseline"], name="Baseline", line=dict(color=theme["palette"][3], width=1.4), opacity=0.75))
-            fig_week.update_xaxes(title="Date")
-            fig_week.update_yaxes(title="Rides / Hour")
-            st.plotly_chart(style_figure(fig_week, theme, height=290, show_legend=True, top_margin=34), width="stretch", theme=None)
+    st.markdown("")
+    with st.container(border=True):
+        st.markdown(
+            flat_html(
+                """
+                <div class="card-head">
+                    <p class="card-title">Test Week Validation (Oct 1–7, 2012)</p>
+                    <span class="card-tag">Actual vs Predicted</span>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        w_df = diag["week_df"]
+        fig_week = go.Figure()
+        fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Actual"], name="Actual", line=dict(color=theme["text"], width=2)))
+        fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Random Forest"], name="Random Forest", line=dict(color=theme["palette"][0], width=2.2, dash="dash")))
+        fig_week.add_trace(go.Scatter(x=w_df["datetime"], y=w_df["Baseline"], name="Baseline", line=dict(color=theme["palette"][3], width=1.4), opacity=0.75))
+        fig_week.update_xaxes(title="Date")
+        fig_week.update_yaxes(title="Rides / Hour")
+        st.plotly_chart(style_figure(fig_week, theme, height=300, show_legend=True, top_margin=34), width="stretch", theme=None)
+
+    st.markdown("")
+    with st.container(border=True):
+        st.markdown(
+            flat_html(
+                """
+                <div class="card-head">
+                    <p class="card-title">Interactive Error Explorer (Test Period)</p>
+                    <span class="card-tag">Error Diagnostics</span>
+                </div>
+                """
+            ),
+            unsafe_allow_html=True,
+        )
+        err_view_mode = st.radio(
+            "Inspect errors by",
+            ["By Weather", "By Day Type", "Top 10 Worst Hours"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+        if err_view_mode == "By Weather":
+            st.markdown(render_html_table(diag["err_by_weather"]), unsafe_allow_html=True)
+        elif err_view_mode == "By Day Type":
+            st.markdown(render_html_table(diag["err_by_day_type"]), unsafe_allow_html=True)
+        else:
+            st.markdown(render_html_table(diag["top_errors"]), unsafe_allow_html=True)
 
     st.markdown("")
     with st.container(border=True):
